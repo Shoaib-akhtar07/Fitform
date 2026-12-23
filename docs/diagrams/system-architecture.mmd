@@ -1,0 +1,34 @@
+flowchart LR
+  User[User]
+  subgraph Browser["React + Vite browser (local processing boundary)"]
+    UI[Presentation and routes]
+    App[Workout application logic]
+    Media[MediaDevices webcam stream]
+    Pose[MediaPipe Pose Landmarker]
+    Canvas[Canvas skeleton overlay]
+    Engine[Angles, visibility, exercise state machines]
+    Feedback[Visual feedback and SpeechSynthesis]
+    Storage[Versioned localStorage]
+    Charts[Dashboard and Recharts analytics]
+    Planner[Planner preference form]
+  end
+  subgraph Server["Express API proxy (server-side secrets)"]
+    Validate[Zod input/output validation]
+    Limit[Body size and rate limits]
+    GeminiService[Gemini plan service]
+    Env[Server environment: GEMINI_API_KEY / GEMINI_MODEL]
+  end
+  Gemini[Google Gemini API]
+  User --> UI --> App
+  App --> Media --> Pose
+  Pose -->|landmarks + visibility| Canvas
+  Pose -->|normalized landmarks| Engine
+  Engine --> Feedback
+  Engine --> App --> Storage
+  Storage --> Charts --> UI
+  Planner -->|preference JSON only| Limit --> Validate --> GeminiService
+  Env --> GeminiService
+  GeminiService -->|preference prompt| Gemini
+  Gemini -->|JSON plan| GeminiService --> Validate --> Planner
+  Planner --> Storage
+  Media -. "No frames/images to server" .-> Server
